@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Our Voice, Our Rights</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts - Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Using Inter font */
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* Custom styles for the modal */
+        .modal-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background-color: white;
+            border-radius: 12px;
+            padding: 24px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            animation: slideUp 0.3s ease-out;
+        }
+        
+        @keyframes slideUp {
+            from {
+                transform: translateY(20px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+
+    <div id="app" class="max-w-3xl mx-auto p-4 min-h-screen">
+        <!-- App content will be rendered here by JavaScript -->
+    </div>
+
+    <!-- Modal Container -->
+    <div id="modal-container"></div>
+
+    <script type="module">
+        // --- ICON SVGs ---
+        // Using inline SVGs for icons to avoid external requests
+        const ICONS = {
+            rupee: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-8 h-8 text-green-600"><path d="M6 3h12"/><path d="M6 8h12"/><path d="M6 13h12"/><path d="M6 18h12"/><path d="M18 3v18"/><path d="M12 3v18"/></svg>`,
+            users: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-8 h-8 text-blue-600"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+            calendar: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-8 h-8 text-indigo-600"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>`,
+            check: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-8 h-8 text-cyan-600"><polyline points="20 6 9 17 4 12"/></svg>`,
+            info: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-gray-500"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="16" y2="12"/><line x1="12" x2="12.01" y1="8" y2="8"/></svg>`,
+            location: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5 mr-2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>`,
+            back: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>`
+        };
+
+        // --- MOCK DATA ---
+        // In a real application, this data would come from your own backend API,
+        // which caches data from data.gov.in.
+        const MOCK_DATA = {
+            state_average: { // For UP
+                work_days_percentile: 55, // i.e., 55% of districts are below this
+                families_worked_percentile: 60,
+            },
+            districts: [
+                { id: "lko", name: "Lucknow", name_hi: "लखनऊ" },
+                { id: "vns", name: "Varanasi", name_hi: "वाराणसी" },
+                { id: "agra", name: "Agra", name_hi: "आगरा" },
+                { id: "knp", name: "Kanpur Nagar", name_hi: "कानपुर नगर" },
+                { id: "pryj", name: "Prayagraj", name_hi: "प्रयागराज" },
+                { id: "mrt", name: "Meerut", name_hi: "मेरठ" },
+            ],
+            // Performance data, keyed by district ID
+            performance: {
+                "lko": [
+                    { period_id: "2024-04", period: "April 2024", period_hi: "अप्रैल २०२४", money_spent: 15000000, families_worked: 32000, work_days: 750000, completed_100: 5200 },
+                    { period_id: "2024-03", period: "March 2024", period_hi: "मार्च २०२४", money_spent: 14500000, families_worked: 31000, work_days: 720000, completed_100: 5000 },
+                    { period_id: "2024-02", period: "February 2024", period_hi: "फरवरी २०२४", money_spent: 13000000, families_worked: 29000, work_days: 680000, completed_100: 4800 },
+                ],
+                "vns": [
+                    { period_id: "2024-04", period: "April 2024", period_hi: "अप्रैल २०२४", money_spent: 18000000, families_worked: 38000, work_days: 850000, completed_100: 6000 },
+                    { period_id: "2024-03", period: "March 2024", period_hi: "मार्च २०२४", money_spent: 17500000, families_worked: 37000, work_days: 820000, completed_100: 5800 },
+                    { period_id: "2024-02", period: "February 2024", period_hi: "फरवरी २०२४", money_spent: 16000000, families_worked: 35000, work_days: 780000, completed_100: 5500 },
+                ],
+                "agra": [
+                    { period_id: "2024-04", period: "April 2024", period_hi: "अप्रैल २०२४", money_spent: 13000000, families_worked: 28000, work_days: 650000, completed_100: 4500 },
+                    { period_id: "2024-03", period: "March 2024", period_hi: "मार्च २०२४", money_spent: 12500000, families_worked: 27000, work_days: 620000, completed_100: 4300 },
+                    { period_id: "2024-02", period: "February 2024", period_hi: "फरवरी २०२४", money_spent: 11000000, families_worked: 25000, work_days: 580000, completed_100: 4000 },
+                ],
+                // Add more mock data for other districts...
+                "knp": [
+                    { period_id: "2024-04", period: "April 2024", period_hi: "अप्रैल २०२४", money_spent: 16000000, families_worked: 34000, work_days: 800000, completed_100: 5500 },
+                    { period_id: "2024-03", period: "March 2024", period_hi: "मार्च २०२४", money_spent: 15500000, families_worked: 33000, work_days: 770000, completed_100: 5300 },
+                    { period_id: "2024-02", period: "February 2024", period_hi: "फरवरी २०२४", money_spent: 14000000, families_worked: 31000, work_days: 730000, completed_100: 5000 },
+                ],
+                "pryj": [
+                    { period_id: "2024-04", period: "April 2024", period_hi: "अप्रैल २०२४", money_spent: 19000000, families_worked: 40000, work_days: 900000, completed_100: 6200 },
+                    { period_id: "2024-03", period: "March 2024", period_hi: "मार्च २०२४", money_spent: 18500000, families_worked: 39000, work_days: 870000, completed_100: 6000 },
+                    { period_id: "2024-02", period: "February 2024", period_hi: "फरवरी २०२४", money_spent: 17000000, families_worked: 37000, work_days: 830000, completed_100: 5700 },
+                ],
+                "mrt": [
+                    { period_id: "2024-04", period: "April 2024", period_hi: "अप्रैल २०२४", money_spent: 14000000, families_worked: 30000, work_days: 700000, completed_100: 4800 },
+                    { period_id: "2024-03", period: "March 2024", period_hi: "मार्च २०२४", money_spent: 13500000, families_worked: 29000, work_days: 670000, completed_100: 4600 },
+                    { period_id: "2024-02", period: "February 2024", period_hi: "फरवरी २०२४", money_spent: 12000000, families_worked: 27000, work_days: 630000, completed_100: 4300 },
+                ],
+            }
+        };
+
+        // --- TRANSLATIONS ---
+        const TRANSLATIONS = {
+            en: {
+                app_title: "Our Voice, Our Rights",
+                app_subtitle: "MGNREGA Performance in Your District",
+                select_district: "Select Your District",
+                use_location: "Find My District",
+                location_loading: "Finding your location...",
+                location_found: "We think you are in ",
+                location_failed: "Could not find location. Please select manually.",
+                go_back: "Select Another District",
+                data_for_period: "Showing data for",
+                // Metrics
+                money_spent: "Money Spent",
+                families_worked: "Families Got Work",
+                work_days: "Work Days Created",
+                completed_100: "Families with 100 Days",
+                // Comparisons
+                vs_last_month: "vs last month",
+                vs_state_avg: "vs state average",
+                better: "Better",
+                worse: "Worse",
+                same: "About the same",
+                // Modal Explanations
+                what_is: "What does this mean?",
+                close: "Close",
+                money_spent_desc: "This is the total amount of money (in Rupees) the government spent in your district in this period to provide work.",
+                families_worked_desc: "This is the total number of families (households) that were given employment in your district in this period.",
+                work_days_desc: "This is the total number of 'person-days' of work created. For example, 2 people working for 3 days creates 6 work-days.",
+                completed_100_desc: "This is the number of families that have completed the 100-day work guarantee for this financial year.",
+            },
+            hi: {
+                app_title: "हमारी आवाज़, हमारे अधिकार",
+                app_subtitle: "आपके जिले में मनरेगा का प्रदर्शन",
+                select_district: "अपना जिला चुनें",
+                use_location: "मेरा जिला ढूंढें",
+                location_loading: "आपकी लोकेशन ढूंढी जा रही है...",
+                location_found: "हमें लगता है कि आप ",
+                location_failed: "लोकेशन नहीं मिल सकी। कृपया हाथ से चुनें।",
+                go_back: "दूसरा जिला चुनें",
+                data_for_period: "के लिए डेटा दिखा रहा है",
+                // Metrics
+                money_spent: "खर्च किया गया पैसा",
+                families_worked: "परिवारों को काम मिला",
+                work_days: "काम के दिन बने",
+                completed_100: "१०० दिन पूरे करने वाले परिवार",
+                // Comparisons
+                vs_last_month: "पिछले महीने की तुलना में",
+                vs_state_avg: "राज्य के औसत की तुलना में",
+                better: "बेहतर",
+                worse: "बदतर",
+                same: "लगभग समान",
+                // Modal Explanations
+                what_is: "इसका क्या मतलब है?",
+                close: "बंद करें",
+                money_spent_desc: "यह कुल पैसा (रुपये में) है जो सरकार ने इस अवधि में आपके जिले में काम देने के लिए खर्च किया है।",
+                families_worked_desc: "यह उन परिवारों (घरों) की कुल संख्या है जिन्हें इस अवधि में आपके जिले में रोजगार दिया गया।",
+                work_days_desc: "यह बनाए गए 'व्यक्ति-दिवस' की कुल संख्या है। उदाहरण के लिए, २ लोग ३ दिनों के लिए काम करते हैं तो ६ कार्य-दिवस बनते हैं।",
+                completed_100_desc: "यह उन परिवारों की संख्या है जिन्होंने इस वित्तीय वर्ष के लिए १०० दिन की कार्य गारंटी पूरी कर ली है।",
+            }
+        };
+
+        // --- APPLICATION STATE ---
+        let state = {
+            currentLanguage: 'en',
+            currentDistrict: null, // e.g., "lko"
+            currentPeriod: null, // e.g., "2024-04"
+            view: 'districtSelection' // 'districtSelection' or 'dashboard'
+        };
+
+        // --- UTILITY FUNCTIONS ---
+        const $ = (selector) => document.querySelector(selector);
+        const $all = (selector) => document.querySelectorAll(selector);
+        const t = (key) => TRANSLATIONS[state.currentLanguage][key] || key;
+        const formatNumber = (num) => {
+            // Simple formatter for lakhs and crores
+            if (num >= 10000000) {
+                return (num / 10000000).toFixed(2) + " Cr";
+            }
+            if (num >= 100000) {
+                return (num / 100000).toFixed(2) + " Lakh";
+            }
+            return num.toLocaleString('en-IN');
+        };
+
+        // --- RENDER FUNCTIONS ---
+        
+        /**
+         * Main render function
+         */
+        function render() {
+            const app = $("#app");
+            app.innerHTML = `
+                <header class="flex justify-between items-center mb-6 pb-4 border-b">
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-800">${t('app_title')}</h1>
+                        <p class="text-sm text-gray-600">${t('app_subtitle')}</p>
+                    </div>
+                    <button id="lang-toggle" class="font-semibold text-indigo-600 px-4 py-2 rounded-lg hover:bg-indigo-50 transition-colors">
+                        ${state.currentLanguage === 'en' ? 'हिन्दी' : 'English'}
+                    </button>
+                </header>
+                <main id="main-content"></main>
+            `;
+            
+            if (state.view === 'districtSelection') {
+                renderDistrictSelection();
+            } else if (state.view === 'dashboard') {
+                renderDashboard();
+            }
+            
+            // Add event listeners
+            $("#lang-toggle").addEventListener('click', handleLanguageToggle);
+        }
+
+        /**
+         * Renders the district selection screen
+         */
+        function renderDistrictSelection() {
+            const main = $("#main-content");
+            main.innerHTML = `
+                <h2 class="text-xl font-semibold text-center mb-4">${t('select_district')}</h2>
+                
+                <button id="location-btn" class="w-full flex items-center justify-center bg-blue-600 text-white font-semibold py-3 px-4 rounded-lg shadow-md hover:bg-blue-700 transition-colors mb-6">
+                    ${ICONS.location}
+                    <span id="location-btn-text">${t('use_location')}</span>
+                </button>
+                
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                    ${MOCK_DATA.districts.map(district => `
+                        <button class="district-btn w-full p-4 bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md hover:border-indigo-400 transition-all" data-id="${district.id}">
+                            <span class="text-lg font-medium text-gray-800">
+                                ${state.currentLanguage === 'hi' ? district.name_hi : district.name}
+                            </span>
+                        </button>
+                    `).join('')}
+                </div>
+            `;
+            
+            // Add event listeners
+            $all('.district-btn').forEach(btn => {
+                btn.addEventListener('click', handleDistrictSelect);
+            });
+            $('#location-btn').addEventListener('click', handleUseLocation);
+        }
+        
+        /**
+         * Renders the main dashboard for a selected district
+         */
+        function renderDashboard() {
+            const main = $("#main-content");
+            const district = MOCK_DATA.districts.find(d => d.id === state.currentDistrict);
+            if (!district) return;
+            
+            // Set default period if not set
+            if (!state.currentPeriod) {
+                state.currentPeriod = MOCK_DATA.performance[state.currentDistrict][0].period_id;
+            }
+            
+            const performanceData = MOCK_DATA.performance[state.currentDistrict];
+            const currentData = performanceData.find(p => p.period_id === state.currentPeriod);
+            const previousData = performanceData.find((p, i) => i > 0 && performanceData[i-1].period_id === state.currentPeriod);
+
+            main.innerHTML = `
+                <div class="mb-6">
+                    <button id="back-btn" class="flex items-center text-gray-600 hover:text-gray-900 font-medium mb-4">
+                        ${ICONS.back}
+                        <span class="ml-2">${t('go_back')}</span>
+                    </button>
+                    <h2 class="text-3xl font-bold text-gray-900">
+                        ${state.currentLanguage === 'hi' ? district.name_hi : district.name}
+                    </h2>
+                </div>
+                
+                <!-- Period Selector -->
+                <div class="mb-6">
+                    <label for="period-select" class="block text-sm font-medium text-gray-700 mb-1">${t('data_for_period')}</label>
+                    <select id="period-select" class="w-full p-3 bg-white border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        ${performanceData.map(p => `
+                            <option value="${p.period_id}" ${p.period_id === state.currentPeriod ? 'selected' : ''}>
+                                ${state.currentLanguage === 'hi' ? p.period_hi : p.period}
+                            </option>
+                        `).join('')}
+                    </select>
+                </div>
+                
+                <!-- Metrics Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    ${createMetricCard('money_spent', currentData.money_spent, previousData?.money_spent, ICONS.rupee)}
+                    ${createMetricCard('families_worked', currentData.families_worked, previousData?.families_worked, ICONS.users)}
+                    ${createMetricCard('work_days', currentData.work_days, previousData?.work_days, ICONS.calendar)}
+                    ${createMetricCard('completed_100', currentData.completed_100, previousData?.completed_100, ICONS.check)}
+                </div>
+            `;
+            
+            // Add event listeners
+            $('#back-btn').addEventListener('click', handleGoBack);
+            $('#period-select').addEventListener('change', handlePeriodChange);
+            $all('.info-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const key = btn.dataset.key;
+                    showModal(t('what_is'), t(`${key}_desc`));
+                });
+            });
+        }
+        
+        /**
+         * Helper to create a single metric card
+         */
+        function createMetricCard(key, value, previousValue, icon) {
+            const comparison = getComparison(value, previousValue);
+            return `
+                <div class="bg-white p-5 rounded-lg shadow-sm border border-gray-100">
+                    <div class="flex justify-between items-start">
+                        <div class="flex items-center justify-center w-12 h-12 rounded-full bg-gray-100">
+                            ${icon}
+                        </div>
+                        <button class="info-btn" data-key="${key}" aria-label="${t('what_is')}">
+                            ${ICONS.info}
+                        </button>
+                    </div>
+                    <div class="mt-4">
+                        <p class="text-sm font-medium text-gray-600">${t(key)}</p>
+                        <p class="text-3xl font-bold text-gray-900">${formatNumber(value)}</p>
+                        ${comparison ? `
+                            <p class="text-sm font-medium ${comparison.color}">
+                                ${comparison.arrow} ${comparison.text}
+                            </p>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+        }
+
+        /**
+         * Helper to get comparison text
+         */
+        function getComparison(current, previous) {
+            if (previous === undefined || previous === 0) return null;
+            
+            const diff = ((current - previous) / previous) * 100;
+            if (diff > 2) {
+                return { arrow: '⬆️', text: `${diff.toFixed(0)}% ${t('vs_last_month')}`, color: 'text-green-600' };
+            } else if (diff < -2) {
+                return { arrow: '⬇️', text: `${Math.abs(diff).toFixed(0)}% ${t('vs_last_month')}`, color: 'text-red-600' };
+            } else {
+                return { arrow: '➡️', text: `${t('same')} ${t('vs_last_month')}`, color: 'text-gray-500' };
+            }
+            // A "vs state average" comparison could also be added here
+        }
+
+        /**
+         * Shows a modal dialog
+         */
+        function showModal(title, content) {
+            const modalContainer = $("#modal-container");
+            modalContainer.innerHTML = `
+                <div class="modal-backdrop" id="modal-backdrop">
+                    <div class="modal-content">
+                        <h3 class="text-xl font-semibold mb-4">${title}</h3>
+                        <p class="text-gray-700 mb-6">${content}</p>
+                        <button id="modal-close-btn" class="w-full bg-indigo-600 text-white font-medium py-2 px-4 rounded-lg hover:bg-indigo-700 transition-colors">
+                            ${t('close')}
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            $('#modal-close-btn').addEventListener('click', closeModal);
+            $('#modal-backdrop').addEventListener('click', (e) => {
+                if (e.target.id === 'modal-backdrop') {
+                    closeModal();
+                }
+            });
+        }
+        
+        /**
+         * Closes the modal dialog
+         */
+        function closeModal() {
+            const modalContainer = $("#modal-container");
+            modalContainer.innerHTML = '';
+        }
+
+        // --- EVENT HANDLERS ---
+        
+        function handleLanguageToggle() {
+            state.currentLanguage = state.currentLanguage === 'en' ? 'hi' : 'en';
+            document.documentElement.lang = state.currentLanguage;
+            render();
+        }
+        
+        function handleDistrictSelect(event) {
+            state.currentDistrict = event.currentTarget.dataset.id;
+            state.currentPeriod = null; // Reset period
+            state.view = 'dashboard';
+            render();
+        }
+        
+        function handleGoBack() {
+            state.currentDistrict = null;
+            state.currentPeriod = null;
+            state.view = 'districtSelection';
+            render();
+        }
+        
+        function handlePeriodChange(event) {
+            state.currentPeriod = event.target.value;
+            render();
+        }
+        
+        function handleUseLocation() {
+            const btn = $('#location-btn');
+            const btnText = $('#location-btn-text');
+            btn.disabled = true;
+            btnText.textContent = t('location_loading');
+            
+            if (!navigator.geolocation) {
+                btnText.textContent = t('location_failed');
+                btn.disabled = false;
+                return;
+            }
+            
+            // --- SIMULATION ---
+            // In a real app, you'd use navigator.geolocation.getCurrentPosition,
+            // get lat/lon, and send it to a reverse geocoding API to get the district.
+            // For this project, we'll just simulate finding a district.
+            setTimeout(() => {
+                // Simulate finding "Lucknow"
+                const foundDistrict = MOCK_DATA.districts.find(d => d.id === 'lko');
+                btnText.textContent = `${t('location_found')} ${state.currentLanguage === 'hi' ? foundDistrict.name_hi : foundDistrict.name}!`;
+                
+                setTimeout(() => {
+                    state.currentDistrict = foundDistrict.id;
+                    state.currentPeriod = null;
+                    state.view = 'dashboard';
+                    render();
+                }, 1500); // Wait a bit to show the message
+                
+            }, 2000); // Simulate API call time
+        }
+        
+        // --- INITIALIZE APP ---
+        document.addEventListener('DOMContentLoaded', render);
+        
+    </script>
+
+</body>
+</html>
